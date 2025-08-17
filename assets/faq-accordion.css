@@ -20,10 +20,6 @@
   font-family: inherit;
 }
 
-/* Each item */
-.faq-accordion__item + .faq-accordion__item {
-}
-
 /* Heading / button */
 .faq-accordion__heading {
   margin: 0;
