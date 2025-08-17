@@ -9,7 +9,7 @@
  * @wordpress-plugin
  * Plugin Name:       FAQ Accordion
  * Plugin URI:        https://github.com/d31a/faq-accordion
- * Description:       Minimal shortcode-based FAQ accordion. Usage: [faq_accordion][faq_item q="..."]Answer[/faq_item][/faq_accordion]
+ * Description:      A lightweight, accessible FAQ accordion plugin. Add FAQs using the [faq_accordion] and [faq_item] shortcodes. Supports options like <code>first-item-open</code> and <code>close-on-open</code> for flexible behaviour. Built with progressive enhancement and ARIA support for accessibility.
  * Version:           1.0.0
  * Author:            Ben Bagley
  * Author URI:        http://benbagley.io
@@ -50,7 +50,6 @@ add_action('init', function () {
 
 /**
  * [faq_item] callback
- * 
  */
 
 function faq_item_render_shortcode($atts, $content = null)
@@ -68,11 +67,14 @@ function faq_item_render_shortcode($atts, $content = null)
 	<div class="faq-accordion__item">
 		<h3 class="faq-accordion__heading">
 			<button class="faq-accordion__button">
+				<span class="faq-accordion__icon"></span>
 				<span class="faq-accordion__question"><?php echo $q; ?></span>
 			</button>
 		</h3>
 		<section class="faq-accordion__panel" role="region">
-			<p class="faq-accordion__answer"><?php echo $a; ?></p>
+			<div class="faq-accordion__answer">
+				<p><?php echo $a; ?></p>
+			</div>
 		</section>
 	</div>
 <?php
@@ -83,13 +85,14 @@ function faq_item_render_shortcode($atts, $content = null)
 function faq_accordion_render_shortcode($atts, $content = null)
 {
 
-	// Add a custom shortcode class for scalability 
+	// Add attributes for different funcionality - close on opening new item & first item always open. Default behaviour is all items closed.
+	// In JS we will create 'first-item-open' & 'close-on-open' classes
 	$atts = shortcode_atts([
 		'class' => '',
 	], $atts, 'faq_accordion');
 
-	// 1) Render children and collect items from the child shortcode
-	faq_items_reset();                               // clear the in-memory store
+	// Render children and collect items from the child shortcode
+	faq_items_reset();  // clear the in-memory store
 	$raw = $content ?? '';
 
 	// Remove <p> and <br> surrounding opening/closing [faq_item] tags
@@ -98,17 +101,18 @@ function faq_accordion_render_shortcode($atts, $content = null)
 	$raw = preg_replace('/(\[(?:\/)?faq_item[^\]]*\])\s*<br\s*\/?>/i', '$1', $raw);
 
 	$inner_markup = do_shortcode(shortcode_unautop($raw));  // renders [faq_item] blocks
-	$items = faq_items_all();                        // array of ['q' => ..., 'a' => ...]
+	$items = faq_items_all();     // array of ['q' => ..., 'a' => ...]
 
-	// 2) If no child items were found, bail early
+	// If no child items were found, bail early
 	if (empty($items)) {
 		return '<div class="faq-accordion-empty">No FAQs found.</div>';
 	}
 
-	// 3) Register + enqueue JS
+	// Register + enqueue JS
 	wp_register_script(
 		'faq-accordion',
 		FAQ_ACCORDION_URL . 'assets/faq-accordion.js',
+		[],
 		FAQ_ACCORDION_VER,
 		true
 	);
@@ -116,17 +120,17 @@ function faq_accordion_render_shortcode($atts, $content = null)
 	wp_localize_script('faq-accordion', 'FAQAccordionData', [
 		'items'    => $items,           // pass PHP array to JS 
 		'selector' => '.faq-accordion', // hook for JS enhancement
-		'atts'     => $atts,			// let JS see the class attr
+		'atts'     => $atts,			// let JS see the attributes
 	]);
 
 	wp_enqueue_script('faq-accordion'); // enqueue the script to WordPress
 
 
-	// 4) Enqueue CSS only when shortcode is used
+	// Enqueue CSS only when shortcode is used
 	wp_enqueue_style('faq-accordion', FAQ_ACCORDION_URL . 'assets/faq-accordion.css', [], FAQ_ACCORDION_VER);
 
-	// 5) Wrap the child markup and return
-	return '<div class="faq-accordion' . esc_attr($atts['class']) . '" data-faq-accordion>' .
+	// Wrap the child markup and return
+	return '<div class="faq-accordion ' . esc_attr($atts['class']) . '" data-faq-accordion>' .
 		$inner_markup .
 		'</div>';
 }
